@@ -343,7 +343,6 @@ export default function GitHubPage() {
               </div>
             </div>
           )}
-          )}
 
           {/* Error Message */}
           {error && (
