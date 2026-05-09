@@ -1,17 +1,30 @@
-import type { Metadata } from 'next';
-import { Geist } from 'next/font/google';
+import type { Metadata } from "next"
+import { Playfair_Display, DM_Mono, Instrument_Sans } from "next/font/google"
 import { SpeedInsights } from '@vercel/speed-insights/next';
-import './globals.css';
+import { AuthProvider } from "@/components/auth/auth-provider"
+import "./globals.css"
 
-const geistSans = Geist({
-  variable: '--font-geist-sans',
-  subsets: ['latin']
-});
+const playfair = Playfair_Display({
+  subsets: ["latin"],
+  variable: "--font-display",
+  display: "swap",
+})
+const dmMono = DM_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-mono",
+  display: "swap",
+})
+const instrumentSans = Instrument_Sans({
+  subsets: ["latin"],
+  variable: "--font-sans",
+  display: "swap",
+})
 
 export const metadata: Metadata = {
-  title: 'Platforms Starter Kit',
-  description: 'Next.js template for building a multi-tenant SaaS.'
-};
+  title: "Foliocraft — Portfolios from LinkedIn",
+  description: "Turn your LinkedIn export into a beautiful developer portfolio in 60 seconds.",
+}
 
 export default function RootLayout({
   children
@@ -20,8 +33,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${geistSans.variable} antialiased`}>
-        {children}
+      <body className={`${playfair.variable} ${dmMono.variable} ${instrumentSans.variable} bg-[#0C0C0A] text-[#F6F1E8] font-sans antialiased`}>
+        <AuthProvider>
+          {children}
+        </AuthProvider>
         <SpeedInsights />
       </body>
     </html>

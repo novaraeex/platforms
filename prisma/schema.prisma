@@ -1,0 +1,89 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+}
+
+model Portfolio {
+  id           String   @id @default(cuid())
+  slug         String   @unique
+  theme        String   @default("minimal")
+  photoUrl     String?
+  vanityDomain String?  @unique
+  editTokenHash String? // hashed, never plaintext
+
+  rawData      Json     // original LinkedIn ZIP files
+  parsedData    Json     // normalized LinkedIn data
+  enhancedData  Json     // AI-enhanced data
+  githubData    Json?    // GitHub user and repos data
+
+  // Relations
+  experiences  Experience[]
+  education    Education[]
+  projects     Project[]
+  certifications Certification[]
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Experience {
+  id          String    @id @default(cuid())
+  portfolioId  String
+  portfolio    Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  
+  title       String
+  company     String
+  startDate   String
+  endDate     String?
+  description String?
+  location    String?
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Education {
+  id          String    @id @default(cuid())
+  portfolioId  String
+  portfolio    Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  
+  school      String
+  degree      String?
+  field       String?
+  startDate   String
+  endDate     String?
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Project {
+  id          String    @id @default(cuid())
+  portfolioId  String
+  portfolio    Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  
+  title       String
+  description String?
+  url         String?
+  startDate   String?
+  endDate     String?
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Certification {
+  id          String    @id @default(cuid())
+  portfolioId  String
+  portfolio    Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  
+  name        String
+  issuer      String?
+  date        String?
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}

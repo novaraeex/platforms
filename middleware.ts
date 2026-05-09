@@ -1,5 +1,12 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { rootDomain } from '@/lib/utils';
+import { Redis } from '@upstash/redis';
+
+// Explicit Redis init for Edge runtime - fromEnv() can silently fail
+const redis = new Redis({
+  url: process.env.KV_REST_API_URL!,
+  token: process.env.KV_REST_API_TOKEN!,
+});
 
 function extractSubdomain(request: NextRequest): string | null {
   const url = request.url;
@@ -42,7 +49,30 @@ function extractSubdomain(request: NextRequest): string | null {
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const host = request.headers.get('host') || '';
   const subdomain = extractSubdomain(request);
+
+  // Guard: if Redis isn't configured, skip cache lookups entirely
+  const redisReady =
+    !!process.env.KV_REST_API_URL && !!process.env.KV_REST_API_TOKEN;
+
+  // IMPORTANT: Prisma cannot run in Edge middleware.
+  // Use Redis for ALL middleware lookups — it's already available.
+
+  // 1. Vanity domain check (check Redis cache first)
+  if (redisReady) {
+    try {
+      const vanitySlug = await redis.get<string>(`vanity:${host}`)
+      if (vanitySlug) {
+        const url = request.nextUrl;
+        url.pathname = `/s/${vanitySlug}${url.pathname}`
+        return NextResponse.rewrite(url)
+      }
+    } catch (e) {
+      // Redis unavailable — degrade gracefully, don't crash the request
+      console.error("[middleware] Redis vanity lookup failed:", e)
+    }
+  }
 
   if (subdomain) {
     // Block access to admin page from subdomains
@@ -50,7 +80,7 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(new URL('/', request.url));
     }
 
-    // For the root path on a subdomain, rewrite to the subdomain page
+    // For the root path on a subdomain, rewrite to the portfolio page
     if (pathname === '/') {
       return NextResponse.rewrite(new URL(`/s/${subdomain}`, request.url));
     }

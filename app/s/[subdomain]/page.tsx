@@ -1,63 +1,65 @@
-import Link from 'next/link';
-import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
-import { getSubdomainData } from '@/lib/subdomains';
-import { protocol, rootDomain } from '@/lib/utils';
+import { notFound } from "next/navigation"
+import { prisma } from "@/lib/db"
+import type { PortfolioData } from "@/lib/parser/schema"
+import { ThemeMinimal } from "@/components/themes/minimal"
+import { ThemeEngineer } from "@/components/themes/engineer"
+import { ThemeFounder } from "@/components/themes/founder"
+
+// ISR: regenerate at most every hour
+export const revalidate = 3600
 
 export async function generateMetadata({
-  params
+  params,
 }: {
-  params: Promise<{ subdomain: string }>;
-}): Promise<Metadata> {
-  const { subdomain } = await params;
-  const subdomainData = await getSubdomainData(subdomain);
-
-  if (!subdomainData) {
-    return {
-      title: rootDomain
-    };
-  }
-
+  params: Promise<{ subdomain: string }>
+}) {
+  const { subdomain } = await params
+  const portfolio = await prisma.portfolio.findUnique({ where: { slug: subdomain } })
+  if (!portfolio) return {}
+  const data = portfolio.enhancedData as PortfolioData
   return {
-    title: `${subdomain}.${rootDomain}`,
-    description: `Subdomain page for ${subdomain}.${rootDomain}`
-  };
+    title: `${data.name} — Portfolio`,
+    description: data.headline ?? undefined,
+    openGraph: { images: portfolio.photoUrl ? [portfolio.photoUrl] : [] },
+  }
 }
 
-export default async function SubdomainPage({
-  params
-}: {
-  params: Promise<{ subdomain: string }>;
-}) {
-  const { subdomain } = await params;
-  const subdomainData = await getSubdomainData(subdomain);
+const THEMES = {
+  minimal: ThemeMinimal,
+  engineer: ThemeEngineer,
+  founder: ThemeFounder,
+} as const
 
-  if (!subdomainData) {
-    notFound();
-  }
+export default async function PortfolioPage({
+  params,
+}: {
+  params: Promise<{ subdomain: string }>
+}) {
+  const { subdomain } = await params
+  const portfolio = await prisma.portfolio.findUnique({ where: { slug: subdomain } })
+  if (!portfolio) notFound()
+
+  const data = (portfolio.enhancedData ?? portfolio.parsedData) as PortfolioData
+  
+  // Debug: Log the data structure to see what we're working with
+  console.log('Portfolio data for', subdomain, ':', {
+    hasEnhancedData: !!portfolio.enhancedData,
+    hasParsedData: !!portfolio.parsedData,
+    dataKeys: Object.keys(data || {}),
+    name: data?.name,
+    summary: data?.summary?.substring(0, 100),
+    experienceCount: data?.experience?.length,
+    projectsCount: data?.projects?.length,
+    skillsCount: data?.skills?.length
+  })
+  
+  const Theme = THEMES[portfolio.theme as keyof typeof THEMES] ?? ThemeMinimal
 
   return (
-    <div className="flex min-h-screen flex-col bg-gradient-to-b from-blue-50 to-white p-4">
-      <div className="absolute top-4 right-4">
-        <Link
-          href={`${protocol}://${rootDomain}`}
-          className="text-sm text-gray-500 hover:text-gray-700 transition-colors"
-        >
-          {rootDomain}
-        </Link>
-      </div>
-
-      <div className="flex-1 flex items-center justify-center">
-        <div className="text-center">
-          <div className="text-9xl mb-6">{subdomainData.emoji}</div>
-          <h1 className="text-4xl font-bold tracking-tight text-gray-900">
-            Welcome to {subdomain}.{rootDomain}
-          </h1>
-          <p className="mt-3 text-lg text-gray-600">
-            This is your custom subdomain page
-          </p>
-        </div>
-      </div>
-    </div>
-  );
+    <Theme
+      data={data}
+      photoUrl={portfolio.photoUrl ?? null}
+      githubData={portfolio.githubData}
+    />
+  )
 }
