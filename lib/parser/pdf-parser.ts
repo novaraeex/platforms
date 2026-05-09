@@ -46,8 +46,12 @@ export async function parsePDFWithPDF2JSON(file: File): Promise<string> {
 export function normalizePDFTextToPortfolioData(pdfText: string): PortfolioData {
   const lines = pdfText.split('\n').map(line => line.trim()).filter(line => line.length > 0)
   
+  console.log('PDF parsing - Total lines:', lines.length)
+  console.log('PDF parsing - Sample lines:', lines.slice(0, 10))
+  
   const data: PortfolioData = {
     name: extractName(lines),
+    headline: extractHeadline(lines),
     summary: extractSummary(lines),
     location: extractLocation(lines),
     email: extractEmail(lines),
@@ -61,26 +65,136 @@ export function normalizePDFTextToPortfolioData(pdfText: string): PortfolioData 
     recommendations: [],
   }
   
+  console.log('PDF parsing - Extracted data:', {
+    name: data.name,
+    hasSummary: !!data.summary,
+    experienceCount: data.experience.length,
+    projectsCount: data.projects.length,
+    skillsCount: data.skills.length,
+    educationCount: data.education.length
+  })
+  
   return data
 }
 
 function extractName(lines: string[]): string {
-  // Look for name patterns (usually at the beginning, often larger/bold)
-  for (let i = 0; i < Math.min(5, lines.length); i++) {
+  // Look for name patterns - more flexible approach
+  for (let i = 0; i < Math.min(10, lines.length); i++) {
     const line = lines[i]
-    // Skip common header text
-    if (line.match(/^(resume|cv|curriculum vitae)$/i)) continue
-    // Skip contact info lines
-    if (line.match(/^(email|phone|address|linkedin|github)/i)) continue
-    // Skip single character lines
+    
+    // Skip common header text and contact info
+    if (line.match(/^(resume|cv|curriculum vitae|summary|objective|about|profile|key|projects|experience|education|skills|certifications|employment|work|history|portfolio|personal)$/i)) continue
+    if (line.match(/^(email|phone|address|linkedin|github|contact|tel|mobile)$/i)) continue
+    if (line.match(/^(page|section|chapter|article|built|complete|full-stack|developed|created|designed|implemented|architected)$/i)) continue
+    
+    // Skip single character lines or very short lines
     if (line.length < 2) continue
     
-    // If it looks like a name (2-4 words, no special characters except spaces and hyphens)
-    if (line.match(/^[A-Za-z][A-Za-z\s\-]{2,50}$/) && line.split(' ').length <= 4) {
+    // Skip lines that are clearly not names (too many special characters)
+    if (line.match(/^[0-9\W\-_]+$/)) continue
+    
+    // Skip lines that look like project descriptions or technical content
+    if (line.match(/\b(template|website|application|platform|system|tool|framework|library|api|database|server|client|frontend|backend)\b/i)) continue
+    if (line.match(/\b(built|developed|created|designed|implemented|architected|launched|deployed|released|published)\b/i)) continue
+    
+    // More flexible name patterns
+    // 2-4 words, mix of letters and spaces/hyphens
+    if (line.match(/^[A-Za-z][A-Za-z\s\-\.']{2,60}$/) && line.split(' ').length <= 6) {
+      // Check if it has at least 2 letters (not just numbers/symbols)
+      const letterCount = (line.match(/[A-Za-z]/g) || []).length
+      if (letterCount >= 3) {
+        return line
+      }
+    }
+    
+    // Check for common name patterns with titles
+    if (line.match(/\b(Mr|Ms|Mrs|Dr|Prof)\s+[A-Za-z][A-Za-z\s]{2,50}$/)) {
       return line
     }
   }
+  
+  // If no clear name found, try to find the first line with reasonable name-like content
+  for (const line of lines) {
+    if (line.length >= 3 && line.length <= 50 && line.match(/^[A-Za-z][A-Za-z\s\-\.']+/)) {
+      const letterCount = (line.match(/[A-Za-z]/g) || []).length
+      if (letterCount >= 3) {
+        return line
+      }
+    }
+  }
+  
   return ""
+}
+
+function extractHeadline(lines: string[]): string | undefined {
+  // Look for headline patterns - usually near the top
+  for (let i = 0; i < Math.min(15, lines.length); i++) {
+    const line = lines[i]
+    
+    // Skip name and contact info
+    if (line.match(/^(email|phone|address|linkedin|github|contact|tel|mobile)$/i)) continue
+    if (line.match(/^(resume|cv|curriculum vitae)$/i)) continue
+    
+    // Look for professional headlines
+    if (line.match(/\b(software|web|full[-\s]?stack|front[-\s]?end|back[-\s]?end|mobile|data|machine[-\s]?learning|ai|devops|product|project|technical)\s+(engineer|developer|architect|designer|manager|consultant|specialist|analyst)\b/i)) {
+      return line
+    }
+    
+    // Look for other professional titles
+    if (line.match(/\b(senior|lead|principal|staff|junior|associate)\s+(engineer|developer|designer|manager|consultant|specialist|analyst)\b/i)) {
+      return line
+    }
+    
+    // Look for company + role patterns
+    if (line.match(/\b(at|@)\s+[A-Za-z][A-Za-z\s&]+$/i)) {
+      return line
+    }
+  }
+  
+  return undefined
+}
+
+function extractSummary(lines: string[]): string | undefined {
+  // Look for summary sections
+  let summaryLines: string[] = []
+  let inSummarySection = false
+  
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
+    
+    // Check if we're entering a summary section
+    if (line.match(/^(summary|about|profile|objective|professional\s+summary|overview|bio)$/i)) {
+      inSummarySection = true
+      continue
+    }
+    
+    // Check if we're leaving the summary section
+    if (inSummarySection && line.match(/^(experience|education|skills|projects|certifications|employment|work|history)$/i)) {
+      break
+    }
+    
+    // Collect summary lines
+    if (inSummarySection && line.length > 10) {
+      summaryLines.push(line)
+    }
+  }
+  
+  // If no formal summary section, look for summary-like content near the top
+  if (summaryLines.length === 0) {
+    for (let i = 2; i < Math.min(8, lines.length); i++) {
+      const line = lines[i]
+      // Skip contact info and section headers
+      if (line.match(/^(email|phone|address|linkedin|github|contact|experience|education|skills|projects|certifications)$/i)) continue
+      if (line.match(/\b(at|@)\s+[A-Za-z]/i)) continue // Skip "@ company" lines
+      
+      // Look for descriptive sentences
+      if (line.length > 20 && line.match(/\./)) {
+        summaryLines.push(line)
+      }
+    }
+  }
+  
+  return summaryLines.length > 0 ? summaryLines.join(' ') : undefined
 }
 
 function extractEmail(lines: string[]): string | undefined {
@@ -145,38 +259,24 @@ function extractGitHub(lines: string[]): string | undefined {
   return undefined
 }
 
-function extractSummary(lines: string[]): string | undefined {
-  // Look for summary/objective sections
-  let summaryStart = -1
-  let summaryEnd = -1
-  
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i].toLowerCase()
-    if (line.match(/^(summary|objective|about|profile)$/)) {
-      summaryStart = i + 1
-      continue
-    }
-    
-    if (summaryStart !== -1) {
-      // Stop at next section header
-      if (line.match(/^(experience|education|skills|projects|certifications|employment|work)$/)) {
-        summaryEnd = i
-        break
-      }
-    }
-  }
-  
-  if (summaryStart !== -1) {
-    const endIdx = summaryEnd === -1 ? Math.min(summaryStart + 5, lines.length) : summaryEnd
-    return lines.slice(summaryStart, endIdx).join(' ').trim()
-  }
-  
-  return undefined
-}
-
 function extractSkills(lines: string[]): string[] {
   const skills: string[] = []
   let inSkillsSection = false
+  
+  // Common technical skills to look for throughout the document
+  const commonSkills = [
+    "JavaScript", "TypeScript", "React", "Vue", "Angular", "Node.js", "Express", "Next.js",
+    "Python", "Java", "C++", "C#", "Ruby", "Go", "Rust", "PHP", "Swift", "Kotlin",
+    "HTML", "CSS", "SASS", "SCSS", "Tailwind", "Bootstrap", "jQuery",
+    "SQL", "PostgreSQL", "MySQL", "MongoDB", "Redis", "Firebase", "Supabase",
+    "AWS", "Azure", "Google Cloud", "GCP", "Docker", "Kubernetes", "CI/CD", "Jenkins",
+    "Git", "GitHub", "GitLab", "Bitbucket", "Jira", "Confluence", "Slack",
+    "REST", "GraphQL", "API", "Microservices", "Serverless", "Lambda",
+    "Machine Learning", "AI", "Data Science", "TensorFlow", "PyTorch",
+    "Agile", "Scrum", "Kanban", "Waterfall", "DevOps", "Testing",
+    "Unit Testing", "Integration Testing", "E2E Testing", "Jest", "Cypress",
+    "Webpack", "Vite", "Babel", "ESLint", "Prettier", "npm", "yarn"
+  ]
   
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].toLowerCase()
@@ -202,7 +302,15 @@ function extractSkills(lines: string[]): string[] {
     }
   }
   
-  return [...new Set(skills)].slice(0, 20) // Remove duplicates and limit to 20 skills
+  // Also search for skills throughout the entire document
+  const allText = lines.join(' ').toLowerCase()
+  commonSkills.forEach(skill => {
+    if (allText.includes(skill.toLowerCase()) && !skills.includes(skill)) {
+      skills.push(skill)
+    }
+  })
+  
+  return [...new Set(skills)].slice(0, 30) // Remove duplicates and limit to 30 skills
 }
 
 function extractExperience(lines: string[]): z.infer<typeof ExperienceSchema>[] {
@@ -331,44 +439,94 @@ function extractProjects(lines: string[]): { title: string; description?: string
     const line = lines[i]
     const lineLower = line.toLowerCase()
     
-    if (lineLower.match(/^(projects|portfolio|work|personal projects)$/)) {
+    // Detect project section headers
+    if (lineLower.match(/^(projects|portfolio|work|personal projects|key projects|project|open source|opensource)$/)) {
       inProjectsSection = true
       continue
     }
     
     if (inProjectsSection) {
       // Stop at next section
-      if (lineLower.match(/^(experience|education|skills|certifications|summary|objective)$/)) {
-        if (currentProject.title) {
+      if (lineLower.match(/^(experience|education|skills|certifications|summary|objective|employment|work history)$/)) {
+        if (currentProject.title || currentProject.description) {
           projects.push(currentProject)
         }
         break
       }
-      
-      // Look for URLs
-      if (line.match(/https?:\/\/.+/) && currentProject.title) {
-        currentProject.url = line.match(/https?:\/\/.+/)![0]
-        continue
+    }
+    
+    // Look for project indicators throughout the document
+    const isProjectLine = 
+      lineLower.match(/\b(built|created|developed|designed|implemented|architected|launched|deployed|released|published|made|crafted)\b/) ||
+      lineLower.match(/\b(template|website|application|platform|system|tool|framework|library|api|database|server|client|frontend|backend|dashboard|ui|interface)\b/) ||
+      lineLower.match(/\b(full-stack|mobile|web|desktop|e-commerce|saas|startup|product|service)\b/) ||
+      line.match(/https?:\/\/.+/) // URLs
+    
+    if (isProjectLine) {
+      // Look for URLs first
+      const urlMatch = line.match(/https?:\/\/[^\s]+/)
+      if (urlMatch && !currentProject.url) {
+        currentProject.url = urlMatch[0]
       }
       
-      // Look for project titles (usually before descriptions)
-      if (!currentProject.title && line.length > 3 && !line.match(/^(at|in|for|from|using|with)$/i)) {
-        currentProject.title = line
-      } else if (currentProject.title && !currentProject.description) {
-        // This might be the description
-        currentProject.description = line
-        projects.push(currentProject)
-        currentProject = {}
+      // Extract project title (first part before description)
+      let title = line
+      let description = ""
+      
+      // If line contains a URL, split it
+      if (urlMatch) {
+        const parts = line.split(urlMatch[0])
+        title = parts[0].trim()
+        description = parts[1]?.trim() || ""
+      }
+      // If line is long, try to split title and description
+      else if (line.length > 100) {
+        const sentences = line.split(/[.!?]/)
+        if (sentences.length > 1) {
+          title = sentences[0].trim()
+          description = sentences.slice(1).join('.').trim()
+        }
+      }
+      
+      // Clean up the title
+      title = title.replace(/^[•\-\*]\s*/, '').trim()
+      
+      if (title && title.length > 5) {
+        if (!currentProject.title) {
+          currentProject.title = title
+          if (description) {
+            currentProject.description = description
+          }
+        } else if (!currentProject.description && description) {
+          currentProject.description = description
+        }
+        
+        // If we have both title and URL, or title and description, save the project
+        if ((currentProject.title && currentProject.url) || (currentProject.title && currentProject.description)) {
+          projects.push({...currentProject})
+          currentProject = {}
+        }
       }
     }
   }
   
-  // Add the last project if it has a title
-  if (currentProject.title) {
+  // Add any remaining project
+  if (currentProject.title || currentProject.description) {
     projects.push(currentProject)
   }
   
-  return projects
+  // Also look for standalone project patterns
+  for (const line of lines) {
+    if (line.match(/https?:\/\/.+/) && !projects.some(p => p.url === line.match(/https?:\/\/.+/)![0])) {
+      const urlMatch = line.match(/https?:\/\/.+/)![0]
+      const title = line.replace(urlMatch, '').replace(/^[•\-\*]\s*/, '').trim()
+      if (title && title.length > 5) {
+        projects.push({ title, url: urlMatch })
+      }
+    }
+  }
+  
+  return projects.slice(0, 10) // Limit to 10 projects
 }
 
 function extractCertifications(lines: string[]): { name: string; issuer?: string; date?: string }[] {

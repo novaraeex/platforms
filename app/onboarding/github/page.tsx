@@ -2,10 +2,7 @@
 
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Progress } from "@/components/ui/progress"
-import { Input } from "@/components/ui/input"
+import Link from "next/link"
 
 export default function GitHubPage() {
   const router = useRouter()
@@ -173,124 +170,189 @@ export default function GitHubPage() {
 
   if (!onboardingData) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-white flex items-center justify-center">
-        <div className="text-center">Loading...</div>
+      <div className="min-h-screen bg-[#0C0C0A] flex items-center justify-center">
+        <div className="text-center text-[#F6F1E8]">Loading...</div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-white flex items-center justify-center p-4">
-      <div className="w-full max-w-md">
-        <Card>
-          <CardHeader className="text-center">
-            <CardTitle className="text-2xl font-bold">Connect GitHub</CardTitle>
-            <CardDescription>
-              Step 3 of 3: Optional - Add your GitHub data and profile photo
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            {/* GitHub Connection */}
-            {!githubData ? (
-              <div className="space-y-4">
-                <div className="text-center">
-                  <div className="text-4xl mb-4">🐙</div>
-                  <p className="text-sm text-gray-600 mb-4">
-                    Connect your GitHub to showcase your repositories and contributions
+    <div className="min-h-screen bg-[#0C0C0A] flex flex-col justify-center px-6 pt-24 pb-16 overflow-hidden">
+      {/* Background grain + radial glow */}
+      <div
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          background:
+            "radial-gradient(ellipse 80% 60% at 50% 20%, rgba(196,98,45,0.12) 0%, transparent 70%)",
+        }}
+      />
+
+      {/* Horizontal rule decorations */}
+      <div className="absolute top-1/3 left-0 right-0 h-px bg-white/4" />
+
+      <div className="relative max-w-4xl mx-auto w-full">
+        {/* Back to upload */}
+        <div className="mb-8">
+          <Link
+            href="/onboarding/upload"
+            className="inline-flex items-center gap-2 text-sm text-[#8C8880] hover:text-[#F6F1E8] transition-colors"
+          >
+            ← Back to upload
+          </Link>
+        </div>
+
+        {/* Eyebrow */}
+        <div className="flex items-center gap-3 mb-8">
+          <div className="h-px w-8 bg-[#C4622D]" />
+          <span
+            className="text-xs tracking-widest uppercase text-[#C4622D]"
+            style={{ fontFamily: "var(--font-mono)" }}
+          >
+            Optional Step
+          </span>
+        </div>
+
+        {/* Headline */}
+        <h1
+          className="text-5xl sm:text-6xl lg:text-7xl font-bold leading-[1.05] tracking-tight text-[#F6F1E8] mb-6"
+          style={{ fontFamily: "var(--font-display)" }}
+        >
+          Connect
+          <br />
+          <em className="not-italic text-[#C4622D]">GitHub</em>
+        </h1>
+
+        {/* Subheadline */}
+        <p className="text-lg sm:text-xl text-[#8C8880] max-w-xl leading-relaxed mb-12">
+          Add your GitHub data and profile photo to make your portfolio more complete.
+        </p>
+        {/* Main Content */}
+        <div className="bg-white/6 border border-white/8 rounded-2xl p-8 space-y-8">
+          {/* GitHub Connection */}
+          {!githubData ? (
+            <div className="space-y-8">
+              <div className="text-center space-y-6">
+                <div className="text-6xl grayscale hover:grayscale-0 transition-all">🐙</div>
+                <div className="space-y-4">
+                  <p className="text-xl font-semibold text-[#F6F1E8]">
+                    Connect your GitHub
+                  </p>
+                  <p className="text-sm text-[#8C8880] max-w-md mx-auto">
+                    Showcase your repositories and contributions to prove your skills
                   </p>
                 </div>
-                
-                <Button
-                  onClick={connectGitHub}
-                  disabled={isConnecting}
-                  className="w-full"
-                  variant="outline"
-                >
-                  {isConnecting ? "Connecting..." : "Connect GitHub"}
-                </Button>
-                
-                <Button
-                  onClick={skipForNow}
-                  variant="ghost"
-                  className="w-full"
-                >
-                  Skip for now
-                </Button>
               </div>
-            ) : (
-              <div className="space-y-6">
-                {/* GitHub Success */}
-                <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-                  <div className="flex items-center gap-2 text-green-700">
-                    <span className="text-xl">✓</span>
-                    <span className="font-medium">GitHub connected successfully!</span>
-                  </div>
-                  <div className="mt-2 text-sm text-green-600">
-                    {(githubData as any)?.login} • {(githubData as any)?.publicRepos} repos
-                  </div>
+              
+              <button
+                onClick={connectGitHub}
+                disabled={isConnecting}
+                className="w-full bg-white/6 hover:bg-white/10 border border-white/12 hover:border-white/20 text-[#F6F1E8] px-6 py-3.5 rounded-xl transition-all text-sm"
+              >
+                {isConnecting ? "Connecting..." : "Connect GitHub →"}
+              </button>
+              
+              <button
+                onClick={skipForNow}
+                className="w-full text-[#8C8880] hover:text-[#F6F1E8] transition-colors text-sm"
+              >
+                Skip for now →
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-8">
+              {/* GitHub Success */}
+              <div className="bg-emerald-400/10 rounded-2xl p-6 border border-emerald-400/30">
+                <div className="flex items-center gap-3 text-emerald-400 mb-3">
+                  <span className="text-2xl">✓</span>
+                  <span className="font-medium text-lg">GitHub connected successfully!</span>
                 </div>
+                <div className="text-sm text-emerald-400">
+                  {(githubData as any)?.login} • {(githubData as any)?.publicRepos} repos
+                </div>
+              </div>
 
-                {/* Photo Upload */}
-                <div className="space-y-4">
-                  <div className="text-center">
-                    <div className="text-3xl mb-2">📷</div>
-                    <p className="text-sm text-gray-600">
-                      Add a profile photo (optional)
+              {/* Photo Upload */}
+              <div className="space-y-6">
+                <div className="text-center space-y-4">
+                  <div className="text-5xl grayscale hover:grayscale-0 transition-all">📷</div>
+                  <div className="space-y-2">
+                    <p className="text-lg font-semibold text-[#F6F1E8]">
+                      Add a profile photo
+                    </p>
+                    <p className="text-sm text-[#8C8880]">
+                      Optional but recommended
                     </p>
                   </div>
+                </div>
                   
-                  <Input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={handlePhotoSelect}
-                    className="cursor-pointer"
-                  />
-                  
-                  {photoFile && (
-                    <div className="space-y-3">
-                      <div className="text-sm text-gray-600">
-                        Selected: {photoFile.name}
-                      </div>
-                      
-                      {isUploading && (
-                        <div className="space-y-2">
-                          <div className="flex justify-between text-sm">
-                            <span>Uploading photo...</span>
-                            <span>{uploadProgress}%</span>
-                          </div>
-                          <Progress value={uploadProgress} />
+                  <div className="space-y-4">
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={handlePhotoSelect}
+                      className="hidden"
+                      id="photo-upload"
+                    />
+                    <label
+                      htmlFor="photo-upload"
+                      className="block w-full bg-white/6 hover:bg-white/10 border border-white/12 hover:border-white/20 text-[#F6F1E8] px-6 py-3.5 rounded-xl transition-all text-sm text-center cursor-pointer"
+                    >
+                      Choose Photo File →
+                    </label>
+                    
+                    {photoFile && (
+                      <div className="space-y-4">
+                        <div className="text-sm text-[#8C8880] text-center">
+                          Selected: <span className="text-[#F6F1E8]">{photoFile.name}</span>
                         </div>
-                      )}
-                      
-                      <Button
-                        onClick={handlePhotoUpload}
-                        disabled={isUploading}
-                        className="w-full"
-                      >
-                        {isUploading ? "Uploading..." : "Upload Photo"}
-                      </Button>
-                    </div>
-                  )}
+                        
+                        {isUploading && (
+                          <div className="space-y-4">
+                            <div className="flex justify-between text-sm">
+                              <span className="text-[#F6F1E8]">Uploading photo...</span>
+                              <span className="text-[#C4622D]">{uploadProgress}%</span>
+                            </div>
+                            <div className="w-full bg-white/10 rounded-full h-2 overflow-hidden">
+                              <div 
+                                className="h-full bg-[#C4622D] transition-all duration-300 ease-out"
+                                style={{ width: `${uploadProgress}%` }}
+                              />
+                            </div>
+                          </div>
+                        )}
+                        
+                        <button
+                          onClick={handlePhotoUpload}
+                          disabled={isUploading}
+                          className="w-full bg-[#C4622D] hover:bg-[#D4723D] disabled:opacity-40 disabled:cursor-not-allowed text-white font-medium px-6 py-3.5 rounded-xl transition-all text-sm active:scale-95"
+                        >
+                          {isUploading ? "Uploading..." : "Upload Photo →"}
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 {/* Continue Button */}
-                <Button
+                <button
                   onClick={skipForNow}
-                  className="w-full"
+                  className="w-full bg-[#C4622D] hover:bg-[#D4723D] text-white font-medium px-6 py-3.5 rounded-xl transition-all text-sm active:scale-95"
                 >
-                  Continue to Portfolio
-                </Button>
+                  Continue to Portfolio →
+                </button>
               </div>
-            )}
+            </div>
+          )}
+          )}
 
-            {/* Error Message */}
-            {error && (
-              <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-sm text-red-600">
-                {error}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+          {/* Error Message */}
+          {error && (
+            <div className="bg-red-400/10 border border-red-400/30 rounded-xl p-4 flex items-start gap-3">
+              <span className="text-red-400 mt-0.5 text-lg">⚠</span>
+              <div className="text-sm text-red-400">{error}</div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )

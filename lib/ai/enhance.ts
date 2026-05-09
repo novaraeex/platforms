@@ -13,24 +13,16 @@ export async function enhancePortfolioData(parsedData: PortfolioData): Promise<P
   })
   
   try {
-    // Try AI enhancement first with more comprehensive data
+    // Send raw text content for AI analysis and categorization
+    const rawTextContent = buildCompleteRawText(parsedData)
+    
+    console.log('Sending raw text to AI (length):', rawTextContent.length)
+    console.log('Raw text sample:', rawTextContent.substring(0, 300))
+    
     const response = await generateText({
       model: openrouter("openrouter/free"),
       system: ENHANCEMENT_SYSTEM_PROMPT,
-      prompt: JSON.stringify({
-        name: parsedData.name,
-        headline: parsedData.headline,
-        summary: parsedData.summary,
-        location: parsedData.location,
-        email: parsedData.email,
-        linkedin: parsedData.linkedin,
-        github: parsedData.github,
-        experience: parsedData.experience,
-        projects: parsedData.projects,
-        education: parsedData.education,
-        skills: parsedData.skills,
-        certifications: parsedData.certifications,
-      }),
+      prompt: rawTextContent,
     })
 
     console.log('AI response received:', response.text.substring(0, 200))
@@ -92,6 +84,60 @@ export async function enhancePortfolioData(parsedData: PortfolioData): Promise<P
     // On any failure, apply minimal deterministic enhancements
     return applyMinimalDeterministicEnhancements(parsedData)
   }
+}
+
+function buildCompleteRawText(parsedData: PortfolioData): string {
+  // Build the complete raw text from all parsed data
+  const sections = []
+  
+  // Add all content without any structure - just the raw text
+  if (parsedData.name) sections.push(parsedData.name)
+  if (parsedData.headline) sections.push(parsedData.headline)
+  if (parsedData.summary) sections.push(parsedData.summary)
+  if (parsedData.location) sections.push(parsedData.location)
+  if (parsedData.email) sections.push(parsedData.email)
+  if (parsedData.linkedin) sections.push(parsedData.linkedin)
+  if (parsedData.github) sections.push(parsedData.github)
+  
+  // Add all experience content
+  parsedData.experience.forEach(exp => {
+    if (exp.title) sections.push(exp.title)
+    if (exp.company) sections.push(exp.company)
+    if (exp.startDate) sections.push(exp.startDate)
+    if (exp.endDate) sections.push(exp.endDate)
+    if (exp.location) sections.push(exp.location)
+    if (exp.description) sections.push(exp.description)
+  })
+  
+  // Add all project content
+  parsedData.projects.forEach(project => {
+    if (project.title) sections.push(project.title)
+    if (project.description) sections.push(project.description)
+    if (project.url) sections.push(project.url)
+  })
+  
+  // Add all education content
+  parsedData.education.forEach(edu => {
+    if (edu.school) sections.push(edu.school)
+    if (edu.degree) sections.push(edu.degree)
+    if (edu.field) sections.push(edu.field)
+    if (edu.startDate) sections.push(edu.startDate)
+    if (edu.endDate) sections.push(edu.endDate)
+  })
+  
+  // Add all skills
+  if (parsedData.skills.length > 0) {
+    sections.push(parsedData.skills.join(', '))
+  }
+  
+  // Add all certifications
+  parsedData.certifications.forEach(cert => {
+    if (cert.name) sections.push(cert.name)
+    if (cert.issuer) sections.push(cert.issuer)
+    if (cert.date) sections.push(cert.date)
+  })
+  
+  return sections.join('\n')
 }
 
 function applyMinimalDeterministicEnhancements(data: PortfolioData): PortfolioData {
